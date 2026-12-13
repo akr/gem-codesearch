@@ -2,6 +2,7 @@ require 'test/unit'
 require 'tmpdir'
 require 'fileutils'
 require 'json'
+require 'digest'
 require 'rubygems/package'
 require 'rack/mock_request'
 require_relative '../lib/gem_codesearch/mcp_app'
@@ -65,13 +66,14 @@ End
     Rack::MockRequest.new(@app).post("/", headers)
   end
 
-  def call_tool(name, arguments)
-    res = post_json({
-      jsonrpc: "2.0", id: 1, method: "tools/call",
-      params: { name: name, arguments: arguments },
-    })
+  def call_mcp(method, params = {})
+    res = post_json({ jsonrpc: "2.0", id: 1, method: method, params: params })
     assert_equal(200, res.status)
-    JSON.parse(res.body)["result"]
+    JSON.parse(res.body).fetch("result")
+  end
+
+  def call_tool(name, arguments)
+    call_mcp("tools/call", { name: name, arguments: arguments })
   end
 
   def call_search(arguments)
@@ -89,23 +91,46 @@ End
   end
 
   def test_initialize
-    res = post_json({
-      jsonrpc: "2.0", id: 1, method: "initialize",
-      params: {
-        protocolVersion: "2025-03-26",
-        capabilities: {},
-        clientInfo: { name: "test", version: "0" },
-      },
+    result = call_mcp("initialize", {
+      protocolVersion: "2025-03-26",
+      capabilities: {},
+      clientInfo: { name: "test", version: "0" },
     })
-    assert_equal(200, res.status)
-    result = JSON.parse(res.body)["result"]
     assert_equal("gem-codesearch", result["serverInfo"]["name"])
+    assert_equal({}, result.dig("capabilities", "extensions", "io.modelcontextprotocol/skills"))
+    assert_include(result["capabilities"], "resources")
+  end
+
+  def test_gem_codesearch_skill
+    uri = "skill://gem-codesearch/SKILL.md"
+    source = File.binread(File.expand_path("../skills/gem-codesearch/SKILL.md", __dir__))
+    skill = call_mcp("skills/list")["skills"].find {|s| s["uri"] == uri }
+    assert_equal("gem-codesearch", skill.dig("frontmatter", "name"))
+    manifest = skill["resources"].find {|r| r["uri"] == uri }
+    assert_equal(source.bytesize, manifest["size"])
+    assert_equal("sha256:#{Digest::SHA256.hexdigest(source)}", manifest["digest"])
+    assert_equal(skill, call_mcp("skills/get", { uri: uri })["skill"])
+
+    resource = call_mcp("resources/list")["resources"].find {|r| r["uri"] == uri }
+    assert_equal(skill.dig("frontmatter", "description"), resource["description"])
+    assert_equal("text/markdown", resource["mimeType"])
+    content = call_mcp("resources/read", { uri: uri })["contents"].first
+    assert_equal(uri, content["uri"])
+    assert_equal(source, content["text"].b)
+  end
+
+  def test_skill_requires_authentication
+    res = post_json({ jsonrpc: "2.0", id: 1, method: "skills/list" }, token: nil)
+    assert_equal(401, res.status)
+    res = post_json({
+      jsonrpc: "2.0", id: 1, method: "resources/read",
+      params: { uri: "skill://gem-codesearch/SKILL.md" },
+    }, token: "wrong")
+    assert_equal(401, res.status)
   end
 
   def test_tools_list
-    res = post_json({ jsonrpc: "2.0", id: 1, method: "tools/list" })
-    assert_equal(200, res.status)
-    tools = JSON.parse(res.body)["result"]["tools"]
+    tools = call_mcp("tools/list")["tools"]
     assert_equal(["search", "read_file", "list_files"], tools.map {|t| t["name"] })
     assert_equal(["pattern"], tools[0]["inputSchema"]["required"])
     assert_equal(["path"], tools[1]["inputSchema"]["required"])

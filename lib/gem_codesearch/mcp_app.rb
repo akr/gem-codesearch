@@ -7,6 +7,7 @@ require "mcp"
 module GemCodesearch
   DEFAULT_TIMEOUT = 30
   DEFAULT_MAX_LINES = 200
+  SKILLS = MCP::Skill.from_directory(File.expand_path("../../skills", __dir__)).freeze
 
   def self.search_command
     ENV["GEM_CODESEARCH_COMMAND"] || File.expand_path("../../bin/gem-codesearch", __dir__)
@@ -288,7 +289,11 @@ module GemCodesearch
 
   def self.mcp_app(token:)
     raise ArgumentError, "token must not be empty" if token.nil? || token.empty?
-    server = MCP::Server.new(name: "gem-codesearch", tools: [SearchTool, ReadFileTool, ListFilesTool])
+    server = MCP::Server.new(
+      name: "gem-codesearch",
+      tools: [SearchTool, ReadFileTool, ListFilesTool],
+      skills: SKILLS,
+    )
     # Host/Origin validation is left to the HTTPS reverse proxy in front of
     # this app; the Bearer token protects direct access.
     transport = MCP::Server::Transports::StreamableHTTPTransport.new(
