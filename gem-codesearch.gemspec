@@ -9,7 +9,7 @@ Gem::Specification.new do |s|
   s.add_runtime_dependency 'rake', '~> 10.4', '>= 10.4.2'
   s.add_development_dependency 'builder', '~> 3.2', '>= 3.2.2'
   s.add_development_dependency 'test-unit', '~> 3.0', '>= 3.0.8'
-  s.add_development_dependency 'mcp', '~> 1.1'
+  s.add_development_dependency 'mcp', '~> 1.9'
   s.add_development_dependency 'rack', '~> 3.0'
   s.executables << 'gem-codesearch-setup'
   s.executables << 'gem-codesearch'
@@ -23,6 +23,7 @@ Gem::Specification.new do |s|
     config.ru
     gem-codesearch.gemspec
     lib/gem_codesearch/mcp_app.rb
+    skills/gem-codesearch/SKILL.md
   ]
   s.test_files = %w[
     test/test_all.rb

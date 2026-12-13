@@ -92,7 +92,7 @@ etc.) that terminates TLS.  The reverse proxy configuration,
 certificates and service management are out of scope for this
 repository.
 
-The application needs the mcp and rack gems and a Rack server.
+The application needs mcp 1.9 or later, rack and a Rack server.
 `StreamableHTTPTransport` keeps no cross-request state here (stateless
 mode), but keep the deployment simple with a single process bound to
 localhost:
@@ -122,6 +122,8 @@ under a "GEMNAME-VERSION" directory or one of its subdirectories.
 Paths are confined to the unpack directory (symlinks resolved).
 Output of all tools is capped at GEM_CODESEARCH_MCP_MAX_LINES lines
 (default 200, also an upper bound for `max_lines`).
+
+The server publishes the [gem-codesearch skill](skills/gem-codesearch/SKILL.md) through the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview). It explains how to find API users across gems and verify matches in context. With the same bearer token, clients can discover the skill with `skills/list`, get its manifest with `skills/get` and read `skill://gem-codesearch/SKILL.md` with `resources/read`.
 
 Register it in Claude Code with:
 
