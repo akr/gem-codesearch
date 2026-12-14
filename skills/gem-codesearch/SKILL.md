@@ -13,6 +13,8 @@ Start a broad survey with `search` and `summary` enabled. Use an RE2 pattern and
 {"pattern":"\\bFile\\.exists\\?","summary":true}
 ```
 
+A frequent pattern such as this one can time out even in summary mode. Then run it once per `file_pattern` prefix, as described below.
+
 Each row gives the release date, `GEMNAME-VERSION`, matching line count and first matching path, sorted by count. Check for a truncation notice before counting. In summary mode the reported total is the number of matching gems. The visible counts cover only the rows returned.
 
 To recover omitted rows, split the search by disjoint `file_pattern` prefixes such as `^a` and `^b`. Include uppercase letters and digits, and subdivide any prefix that still truncates. The server caps output at 200 lines by default, even with a larger `max_lines`. If a query times out, use a longer literal or split alternatives into separate queries. Deduplicate gems across queries. Treat only a successful `no matches` response as an empty result.
